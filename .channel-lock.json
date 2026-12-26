@@ -1,0 +1,12 @@
+{
+  "base": "bc72b66fe3c6e9eb5bc5d1ac315bd871e34130fa",
+  "heads": {
+    "feat/conversation-prepare": "abd2f3147b733c8c1d56afc808a34bdf5e880e0e",
+    "feat/wake-chime": "77e55b1c57e093c112c0f5ac4f827306a8684d64",
+    "feat/call-audio": "f5563547e370b04aa25d4344a1ac8e137c70e7ae",
+    "feat/timer-sound": "b89cdd6d2c06b84a92bdbfc67406557416b1cefa",
+    "house/ha-app": "7772b6cc2a14af3a9f272075ebc7acb74d15cc10"
+  },
+  "tooling": "921adf7be5a8b854aa6fee1c8769de7de4067118",
+  "version": "0.3.12.9"
+}

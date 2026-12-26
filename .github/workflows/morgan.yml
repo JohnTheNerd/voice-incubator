@@ -1,0 +1,70 @@
+name: Morgan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 9 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: morgan
+  cancel-in-progress: false
+jobs:
+  test:
+    if: github.repository == 'JohnTheNerd/voice-incubator' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.plan.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebase and assemble
+        id: plan
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/OHF-Voice/voice-incubator.git refs/heads/main:refs/remotes/vendor/main
+          python -m pip install 'tflite>=2.18,<3' 'numpy>=2,<3'
+          PYTHONPATH=. python -B .morgan/channel.py build "$RUNNER_TEMP/result"
+          if test -f "$RUNNER_TEMP/result/plan.json"; then echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Test combined branch
+        if: steps.plan.outputs.changed == 'true'
+        run: |
+          python -m pip install -r requirements.txt pytest
+          python -m pytest tests/test_agent_prepare.py tests/test_wake_chime.py tests/test_timer_sound.py tests/test_call_audio.py tests/test_morgan.py tests/test_arbitration.py tests/test_protocol.py
+          mkdir "$RUNNER_TEMP/store"
+          git archive candidate/ha | tar -x -C "$RUNNER_TEMP/store"
+          docker build -t morgan:test "$RUNNER_TEMP/store/morgan_incubator"
+          docker run --rm --network none --entrypoint python3 -w /usr/src/voice_incubator morgan:test -m morgan.check_startup
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.changed == 'true'
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/result/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: test
+    if: needs.test.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        if: needs.test.outputs.changed == 'true'
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/result/
+      - name: Update managed refs together
+        if: needs.test.outputs.changed == 'true'
+        run: python3 .morgan/channel.py publish "$RUNNER_TEMP/result"

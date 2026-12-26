@@ -1,6 +1,6 @@
-# Morgan Voice Incubator
+# Voice Incubator
 
-This channel follows the tested `morgan` branch of JohnTheNerd/voice-incubator.
+This channel follows the tested `combined` branch of JohnTheNerd/voice-incubator.
 Updates arrive through the HA app store after GitHub Actions publishes a new version.
 
 ## First install
@@ -8,7 +8,7 @@ Updates arrive through the HA app store after GitHub Actions publishes a new ver
 This is a different Supervisor app from a Local installation. It has separate storage.
 Record your provider and satellite selections privately. Stop the previous server and
 disable its watchdog and automatic start before starting this one. Leave the old
-installation intact for rollback. The new app seeds public Hey Morgan models,
+installation intact for rollback. The new app seeds public Hey Morgan models
 and the timer sound once. Select your own speech providers and conversation
 agent, assign areas and add any satellite addresses. Reconfigure custom preferences
 and speaker training if needed. Never run both servers at once.

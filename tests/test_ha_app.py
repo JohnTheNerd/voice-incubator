@@ -8,7 +8,7 @@ from voice_incubator.engine import Decision, Satellite
 from voice_incubator.hass import HassError
 from voice_incubator.server import Call, Options, Session
 
-from morgan.app import LocalApp
+from ha_app.app import LocalApp
 
 
 @pytest.fixture

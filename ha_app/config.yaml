@@ -1,5 +1,5 @@
-name: Voice Incubator (Morgan Channel)
-slug: morgan_incubator
+name: Voice Incubator
+slug: voice_incubator
 version: "@VERSION@"
 description: Voice Incubator with device-aware prompt preparation and Home Assistant speech over satellite calls.
 arch: [amd64, aarch64]
@@ -10,7 +10,7 @@ host_network: true
 ingress: true
 ingress_port: 0
 panel_icon: mdi:account-voice
-panel_title: Morgan Incubator
+panel_title: Voice Incubator
 map:
   - addon_config:rw
 backup_exclude:

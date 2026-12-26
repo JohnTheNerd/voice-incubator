@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def seed(defaults, data, config):
-    marker = data / ".morgan-initialized"
+    marker = data / ".defaults-initialized"
     if marker.exists():
         return
     for source in defaults.rglob("*"):
@@ -25,5 +25,5 @@ def seed(defaults, data, config):
 if __name__ == "__main__":
     if not os.environ.get("SUPERVISOR_TOKEN"):
         sys.exit("Start this app through Home Assistant Supervisor.")
-    seed(Path("/usr/share/morgan-defaults"), Path("/data"), Path("/config"))
-    runpy.run_module("morgan", run_name="__main__")
+    seed(Path("/usr/share/voice-incubator-defaults"), Path("/data"), Path("/config"))
+    runpy.run_module("ha_app", run_name="__main__")

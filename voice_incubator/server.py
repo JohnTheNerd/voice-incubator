@@ -556,7 +556,7 @@ class Options:
 
 class Cues:
     """A call's sounds (settings.json ``sounds``, on unless false): the
-    heard sound the moment the command ended, then any other -- not
+    listening sound after a wake word, heard at command end, then others -- not
     understood, asking the conversation agent -- each whole, in one stream
     left open, so a reply played on the device follows them in it;
     ``stop(close=True)`` ends the stream (and waits until it has played out)
@@ -616,8 +616,7 @@ class Call:
     preroll_bytes: int
     wake_word: str
     cues: Cues | None = None
-    """Its sounds, from when the command ended until the reply -- or from
-    the one asking for the command, when nobody spoke after the wake word."""
+    """Its sounds, from wake confirmation through the reply."""
     responding: asyncio.Task | None = None
     """Recognizing and answering it, from when the command ended: cancelled
     when the device ends the call (its button)."""
@@ -3454,11 +3453,38 @@ class VoiceIncubatorApp:
         call.endpointer.watch(call.endpointer.settings.end_on_other_voice and self.identifies())
         call.command += bytes(call.audio[call.split_bytes :])
         await self._event(session, "listening", stage="listening")
+        self._wake_chime(session, call, satellite)
         if call.endpointer.process(bytes(call.command)) and not call.finished:
             self._command_ended(session, call)
         else:
             self._ask_if_due(session, call)
             self._check_speaker_due(session, call)
+
+    def _wake_chime(self, session: Session, call: Call, satellite: Satellite) -> None:
+        """The satellite that accepted the wake word signals it is listening."""
+        if (
+            not call.wake_word
+            or call.wake_word in ("manual", FOLLOW_UP, STOP_MODEL)
+            or call.interrupted_ring
+            or (call.record is not None and call.record.dry_run)
+            or satellite.night
+            or not satellite.settings.get("sounds", True)
+        ):
+            return
+        self._spawn(self._play_wake_chime(session, call, satellite))
+
+    async def _play_wake_chime(self, session: Session, call: Call, satellite: Satellite) -> None:
+        """Leave the call's cue stream open for the command and reply."""
+        here = satellite.settings
+        try:
+            sound = await self.speech.sound("listening", here["instrument"], here["pitch"])
+            # Loading the instrument may outlast a short command or a cancellation.
+            if not sound or session.call is not call or call.finished or call.cues is not None:
+                return
+            call.cues = Cues(self, session, here["instrument"], here["pitch"])
+            await call.cues.play(sound)
+        except (ConnectionError, OSError, TimeoutError) as err:
+            _LOGGER.debug("[%s] Wake sound unavailable: %s", session, err)
 
     async def _start_stt(self, session: Session, call: Call) -> None:
         """When the satellite's STT entity always runs: the stream it hears

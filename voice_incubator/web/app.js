@@ -608,7 +608,7 @@ function responsesPanel() {
       field("A beep out of sight says", select, "A beep is enough where you can see it happen: in the satellite's own area. Somewhere else — another area, a floor, a device in no area — a command that beeps says this instead. Home Assistant's own says the brief one."),
       field("Response Level", atMost, "No command says more than this, whatever its own level; a question still answers. An area may have its own.")),
     h("div", { class: "row" },
-      h("label", {}, sounds, "Sounds", hint("A sound the moment a command ends, another before saying it wasn't understood or went wrong, another as the conversation agent is asked, and another when the microphone opens for an answer, or when nobody speaks after the wake word (End of speech).")),
+      h("label", {}, sounds, "Sounds", hint("A sound when a wake word is accepted, another when a command ends, another before saying it wasn't understood or went wrong, another as the conversation agent is asked, and another when the microphone opens for an answer, or when nobody speaks after the wake word (End of speech).")),
       field("Instrument", instrument, "What the sounds, the beep when a command is done, and a timer's ring are played on."),
       field("Pitch", h("div", { class: "row" }, pitch, tryButton(instrument, pitch)), "The note the sounds and the ring start from.")));
 }
@@ -5756,7 +5756,7 @@ function areaSettingsPanel(area) {
       ["voice", "Voice", "voice", wholeVoice, voiceName, voiceControl],
       ["sounds", "Sounds", "responses", status.sounds !== false, (v) => (v ? "On" : "Off"),
         (v, onChange) => select([["true", "On"], ["false", "Off"]], String(v), (x) => onChange(x === "true")),
-        "A sound the moment a command ends, another before saying it wasn't understood or went wrong, and another as the conversation agent is asked."],
+        "A sound when a wake word is accepted, another when a command ends, another before saying it wasn't understood or went wrong, and another as the conversation agent is asked."],
       ["instrument", "Instrument", "responses", status.instrument, (v) => ((instruments.find((i) => i.id === v) || {}).name || v),
         (v, onChange) => {
           const chosen = h("select", { "aria-label": "Instrument", onchange: (e) => onChange(e.target.value) }, instrumentOptions(v));

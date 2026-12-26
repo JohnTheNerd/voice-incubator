@@ -1,0 +1,26 @@
+{
+  "hey_morgan": {
+    "confusables": [
+      "hey martin",
+      "hey marvin",
+      "hey megan",
+      "good morning"
+    ]
+  },
+  "hey_morgan_take_2": {
+    "confusables": [
+      "hey martin",
+      "hey marvin",
+      "hey megan",
+      "good morning"
+    ]
+  },
+  "hey_morgan_take_3": {
+    "confusables": [
+      "hey martin",
+      "hey marvin",
+      "hey megan",
+      "good morning"
+    ]
+  }
+}

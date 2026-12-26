@@ -1,0 +1,7 @@
+{
+  "stt_always": true,
+  "wake_words": [
+    "hey_morgan_take_3"
+  ],
+  "keep_audio": false
+}

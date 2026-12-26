@@ -36,6 +36,7 @@ from typing import Any
 import numpy as np
 
 from . import languages
+from . import call_audio
 from .hass import HassError, HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
@@ -395,6 +396,10 @@ class Voices:
             ]
             for entry in out[kind]:
                 self._supported[entry["entity_id"]] = list(entry["languages"])
+        out["tts"] += [
+            {**item, "entity_id": call_audio.CALL + item["entity_id"][4:], "name": item["name"] + " (over call)"}
+            for item in out["tts"] if not item["entity_id"].startswith(call_audio.CALL)
+        ]
         return out
 
     async def cloud(self) -> dict[str, str]:
@@ -435,6 +440,8 @@ class Voices:
         return self._tts_languages[entity_id]
 
     async def voices(self, entity_id: str, wanted: str | None = None) -> list[dict[str, Any]]:
+        if entity_id.startswith(call_audio.CALL):
+            entity_id = "tts." + entity_id.removeprefix(call_audio.CALL)
         language = await self.tts_language(entity_id, wanted)
         return await self.hass.tts_voices(entity_id, language) if language else []
 

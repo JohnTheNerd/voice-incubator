@@ -193,3 +193,10 @@ Only with the Voice Incubator firmware:
   Assistant app, built from a release of this source.
 - [The firmware](https://github.com/OHF-Voice/firmware-voice-incubator), and its
   [install page](https://ohf-voice.github.io/firmware-voice-incubator/voice-pe/).
+
+### Timer and alarm sound
+
+To use a custom sound for timers and alarms, place a short audio file named
+`timer-finished.flac` in the server data directory and restart the server.
+Remove it to return to the selected instrument. Other call sounds keep using
+the instrument.

@@ -177,6 +177,7 @@ class Speech:
         instrument: Callable[[], str | None] | None = None,
         pitch: Callable[[], str | None] | None = None,
         synthesis: Callable[[], dict[str, Any]] | None = None,
+        timer_sound: Path | None = None,
     ) -> None:
         self.voice_path = Path(voice_path)
         """Piper's voice (its .onnx, the .onnx.json beside it)."""
@@ -195,6 +196,8 @@ class Speech:
         self._sounds: OrderedDict[tuple[str, int], dict[str, bytes]] = OrderedDict()
         """The sounds played, by instrument and key: KEPT_SOUNDS of them."""
         self._playing: dict[tuple[str, int], asyncio.Future] = {}
+        self.timer_sound = timer_sound
+        self._custom_ring: bytes | None = None
         self.alarm = b""
         """One repeat of the stock firmware's timer sound, pause included:
         the ring without the SoundFont (``ring``)."""
@@ -204,6 +207,13 @@ class Speech:
         if self.alarm_path is not None:
             sound = await asyncio.to_thread(audio_to_pcm, self.alarm_path)
             self.alarm = sound + bytes(int(ALARM_PAUSE * SAMPLE_RATE) * 2)
+        if self.timer_sound is not None and self.timer_sound.is_file():
+            try:
+                pcm = await asyncio.to_thread(audio_to_pcm, self.timer_sound)
+                if pcm:
+                    self._custom_ring = pcm + bytes(int(ALARM_PAUSE * SAMPLE_RATE) * 2)
+            except (sf.SoundFileError, OSError, ValueError) as err:
+                _LOGGER.warning("Cannot play custom timer sound, using the default (%s)", err)
         await asyncio.to_thread(self.instruments.load)
         _LOGGER.info("Speech ready (%s)", self.voice_path.name)
 
@@ -245,6 +255,8 @@ class Speech:
         """One ring of a timer or an alarm, with the quiet after it, every
         RING_EVERY: instruments.RING on the instrument (``sounds``'), else
         the stock firmware's sound (``alarm``)."""
+        if self._custom_ring is not None:
+            return self._custom_ring
         sound = (await self.sounds(instrument, pitch)).get(RING, b"")
         if not sound:
             return self.alarm

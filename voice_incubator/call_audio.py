@@ -13,7 +13,6 @@ import soxr
 # buffers binary responses, so try Core's temporary media path locally first.
 SUPERVISOR = "http://supervisor/core"
 CORE = "http://127.0.0.1:8123"
-CALL = "tts.incubator_call_"
 
 
 async def convert(source: AsyncIterable[bytes], rate: int, target: int) -> AsyncIterator[bytes]:

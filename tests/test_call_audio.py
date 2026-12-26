@@ -13,7 +13,8 @@ from voice_incubator.call_audio import convert
 from voice_incubator.calls import CallRecord
 from voice_incubator.engine import Satellite
 from voice_incubator.server import Options, Session, VoiceIncubatorApp
-from voice_incubator.voices import VoiceChoice
+from voice_incubator.voices import VoiceChoice, choose
+from voice_incubator.web import Api, ConfigError
 
 
 @pytest.fixture
@@ -49,20 +50,54 @@ def test_audio_boundaries():
     asyncio.run(run())
 
 
+def test_call_setting_and_satellite_override(app):
+    async def run():
+        api = Api(app)
+
+        def request(**data):
+            return SimpleNamespace(match_info={"key": "test"}, json=AsyncMock(return_value=data))
+
+        assert not choose({"tts": "tts.example"}, {}).tts_over_call
+        for method in (api.put_settings, api.put_satellite):
+            with pytest.raises(ConfigError):
+                await method(request(tts_over_call="false"))
+
+        await api.put_settings(request(tts="tts.example", tts_over_call=True))
+        settings = app.store.settings
+        assert choose(settings, {}).tts_over_call
+        await api.put_satellite(request(tts_over_call=False))
+        local = app.store.satellites["test"]
+        assert not choose(settings, local).tts_over_call
+        assert choose(settings, local).tts == "tts.example"
+        await api.put_satellite(request(tts_over_call=None))
+        assert "tts_over_call" not in local and choose(settings, local).tts_over_call
+        await api.put_settings(request(tts_over_call=False))
+        await api.put_satellite(request(tts_over_call=True))
+        assert "tts_over_call" not in settings and choose(settings, local).tts_over_call
+        assert not choose(settings, {}).tts_over_call
+        sat = Satellite("test", "Room A", voice=choose(settings, local))
+        other = app.voice_for(sat, SimpleNamespace(own={"tts": "tts.second"}))
+        assert other.voice.tts == "tts.second" and other.voice.tts_over_call
+        assert sat.voice.tts == "tts.example"
+
+    asyncio.run(run())
+
+
 def test_call_picker_and_routing(app):
 
-
     async def run():
-        name = "tts.incubator_call_example"
         actual = "tts.example"
         app.hass.stt_engines = AsyncMock(return_value=[])
         app.hass.tts_engines = AsyncMock(return_value=[{"engine_id": actual, "supported_languages": ["en"]}])
         app.hass.tts_voices = AsyncMock(return_value=[])
-        assert {v["entity_id"] for v in (await app.voices.engines())["tts"]} == {actual, name}
-        await app.voices.voices(name, "en")
+        assert {v["entity_id"] for v in (await app.voices.engines())["tts"]} == {actual}
+        await app.voices.voices(actual, "en")
         app.hass.tts_voices.assert_awaited_once_with(actual, "en")
         peer = Session("one", "localhost", 6055, satellite="one")
-        sat = Satellite("one", "Room A", voice=VoiceChoice(tts=name, tts_voice="voice"))
+        sat = Satellite(
+            "one", "Room A", device_media_player="media_player.self",
+            voice=VoiceChoice(tts=actual, tts_voice="voice", tts_over_call=True),
+        )
         played = []
 
         async def play(session, pieces, paced):
@@ -76,12 +111,18 @@ def test_call_picker_and_routing(app):
             await app._say(peer, "Hello.", record, satellite=sat)
             assert render.call_args.args[2:6] == (actual, "Hello.", "en", "voice")
         assert played == [b"first", b"second"]
-        assert record.stages[-1]["tts"] == name and record.stages[-1]["first"] is not None
+        assert record.stages[-1]["tts_over_call"] is True
+        assert record.stages[-1]["tts"] == actual and record.stages[-1]["first"] is not None
         app._speak = AsyncMock()
         sat.voice.speak_on = "media_player.other"
         await app._say(peer, "Hello.", satellite=sat)
         assert app._speak.await_args.args[1].voice.tts == actual
-        assert sat.voice.tts == name
+        assert app._speak.await_args.args[2] == "media_player.other"
+        sat.voice.speak_on = None
+        sat.voice.tts_over_call = False
+        await app._say(peer, "Hello.", satellite=sat)
+        assert app._speak.await_args.args[2] == "media_player.self"
+        assert sat.voice.tts == actual
 
     asyncio.run(run())
 
@@ -90,7 +131,6 @@ def test_call_audio_real_stream_and_proxy_fallback():
     import aiohttp
     from aiohttp import web
     from aiohttp.test_utils import TestServer
-
 
     async def run():
         backend = web.Application()
@@ -165,10 +205,9 @@ def test_call_audio_corrupt_wav():
 def test_streamed_tts_before_agent_finishes(app):
     from voice_incubator.agent import Streamed
 
-
     async def run():
         answer = Streamed()
-        sat = Satellite("one", "Room A", voice=VoiceChoice(tts="tts.incubator_call_example"))
+        sat = Satellite("one", "Room A", voice=VoiceChoice(tts="tts.example", tts_over_call=True))
         peer = Session("one", "localhost", 6055, satellite="one")
         spoken = []
         first = asyncio.Event()

@@ -4526,9 +4526,8 @@ class VoiceIncubatorApp:
         quiet: bool = False, satellite: Satellite | None = None,
     ) -> None:
         """Say ``text`` on the satellite: with Home Assistant's TTS entity
-        when it has one (on its media player; without one, its audio played
-        over the call), else Piper, a sentence at a time; Piper takes over from
-        a TTS entity that fails. An LLM agent's answer (Streamed) is said a
+        when it has one (on a media player or over the satellite call), else
+        Piper, a sentence at a time. Piper takes over if the TTS entity fails. An LLM agent's answer (Streamed) is said a
         sentence at a time as it comes, by either.
         ``quiet`` (at night): by Piper, quieter (voice_incubator/night.py).
         ``satellite``: as it says this (voice_for, agent_voice); else as it is.
@@ -4541,12 +4540,7 @@ class VoiceIncubatorApp:
         coming = streamed.sentences() if streamed is not None else None
         # What is said, without markup: a streamed answer's as it comes.
         said: list[str] = []
-        entity = voice.tts or ""
-        over_call = entity.startswith(call_audio.CALL)
-        if over_call:
-            entity = "tts." + entity.removeprefix(call_audio.CALL)
-            voice = replace(voice, tts=entity)
-            satellite = replace(satellite, voice=voice)
+        over_call = voice.tts_over_call and not voice.speak_on
         target = voice.speak_on or (None if over_call else satellite.device_media_player)
         tts = voice.tts if not quiet else None
         try:
@@ -4603,7 +4597,7 @@ class VoiceIncubatorApp:
                                             timing["first"] = time.perf_counter() - started
                                             await self._quiet(session, close=False)
                                         partial = True
-                                        timing["tts"] = call_audio.CALL + tts[4:]
+                                        timing["tts"] = tts
                                         timing["seconds"] += len(block) * SAMPLE_RATE // rate
                                         yield block, rate
                                 if not partial:
@@ -4656,6 +4650,8 @@ class VoiceIncubatorApp:
                     # entity's, when it said some of it), and how long until it
                     # began.
                     entity = {"tts": timing["tts"], "voice": voice.tts_voice} if timing.get("tts") else {}
+                    if entity and over_call:
+                        entity["tts_over_call"] = True
                     record.stage(
                         "speech", text=" ".join(said), seconds=round(timing["seconds"] / BYTE_RATE, 3),
                         synthesis=_seconds(timing["synthesis"]), **entity,

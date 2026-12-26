@@ -12,9 +12,9 @@ STACK = {
     "feat/wake-chime": None,
     "feat/call-audio": None,
     "feat/timer-sound": None,
-    "house/morgan": None,
+    "house/ha-app": None,
 }
-OUTPUTS = {"morgan", "ha"}
+OUTPUTS = {"combined", "ha"}
 IMAGE_BASE = "29203d88e4be6e478915a0b1c1de64f8399db497"
 
 
@@ -61,28 +61,28 @@ def package(heads, version, out):
     import tempfile
     from urllib.request import urlopen
 
-    from morgan.assets import MODELS, SOURCE, assemble
+    from ha_app.assets import MODELS, SOURCE, assemble
 
     previous = remote("ha")
-    require(bool(previous) == bool(remote("morgan")), "Generated branches out of sync")
+    require(bool(previous) == bool(remote("combined")), "Generated branches out of sync")
     if previous:
         require(
-            git("show", "-s", "--format=%s", previous) == "Publish " + remote("morgan"),
+            git("show", "-s", "--format=%s", previous) == "Publish " + remote("combined"),
             "Review manual changes on ha",
         )
     with tempfile.TemporaryDirectory() as scratch:
         tmp = Path(scratch)
         store = tmp / "store"
-        app = store / "morgan_incubator"
+        app = store / "voice_incubator"
         app.mkdir(parents=True)
         (store / "repository.yaml").write_text(
-            'name: Morgan Voice\nurl: "https://github.com/JohnTheNerd/voice-incubator"\n'
+            'name: Voice Incubator\nurl: "https://github.com/JohnTheNerd/voice-incubator"\n'
             "maintainer: JohnTheNerd\n"
         )
         for name in ["config.yaml", "Dockerfile", "DOCS.md"]:
-            (app / name).write_text(Path("morgan", name).read_text().replace("@VERSION@", version))
+            (app / name).write_text(Path("ha_app", name).read_text().replace("@VERSION@", version))
         (app / "CHANGELOG.md").write_text(
-            f"# {version}\n\n[Source](https://github.com/JohnTheNerd/voice-incubator/commit/{heads['morgan']})\n"
+            f"# {version}\n\n[Source](https://github.com/JohnTheNerd/voice-incubator/commit/{heads['combined']})\n"
         )
         models = tmp / "models"
         models.mkdir()
@@ -116,17 +116,17 @@ def package(heads, version, out):
             ).strip()
 
         index("read-tree", "--empty")
-        index("add", "-f", "repository.yaml", "morgan_incubator")
-        for folder in ("voice_incubator", "morgan"):
-            index("read-tree", "--prefix=morgan_incubator/" + folder + "/", "HEAD:" + folder)
-        # Leave only the runtime modules beneath morgan/. Supervisor scans for app manifests.
+        index("add", "-f", "repository.yaml", "voice_incubator")
+        for folder in ("voice_incubator", "ha_app"):
+            index("read-tree", "--prefix=voice_incubator/" + folder + "/", "HEAD:" + folder)
+        # Leave only the runtime modules beneath ha_app/. Supervisor scans for app manifests.
         for name in ("config.yaml", "Dockerfile", "DOCS.md"):
-            index("update-index", "--force-remove", "morgan_incubator/morgan/" + name)
+            index("update-index", "--force-remove", "voice_incubator/ha_app/" + name)
         tree = index("write-tree")
         parents = ["-p", previous] if previous else []
-        heads["ha"] = git("commit-tree", tree, *parents, "-m", "Publish " + heads["morgan"])
+        heads["ha"] = git("commit-tree", tree, *parents, "-m", "Publish " + heads["combined"])
         require(
-            git("rev-parse", heads["ha"] + ":morgan_incubator/voice_incubator")
+            git("rev-parse", heads["ha"] + ":voice_incubator/voice_incubator")
             == git("rev-parse", "HEAD:voice_incubator"),
             "Wrong package tree",
         )
@@ -135,18 +135,18 @@ def package(heads, version, out):
 def build(out):
     out.mkdir(parents=True, exist_ok=True)
     base = git("rev-parse", f"refs/remotes/vendor/{DEFAULT}")
-    previous = remote("morgan")
+    previous = remote("combined")
     old = {}
     if previous:
-        old = json.loads(git("show", previous + ":.morgan-lock.json"))
+        old = json.loads(git("show", previous + ":.channel-lock.json"))
         require(
-            git("show", "-s", "--format=%s", previous) == "Morgan " + old["version"],
-            "Unexpected edit to generated morgan branch",
+            git("show", "-s", "--format=%s", previous) == "Voice Incubator " + old["version"],
+            "Unexpected edit to generated combined branch",
         )
         git("merge-base", "--is-ancestor", old["base"], base)
     original = {name: remote(name) for name in STACK}
     require(all(original.values()), "Missing a managed feature branch")
-    tooling = git("rev-parse", f"origin/{DEFAULT}:.morgan/channel.py")
+    tooling = git("rev-parse", f"origin/{DEFAULT}:.channel/channel.py")
     inputs = dict(base=base, heads=original, tooling=tooling)
     if all(old.get(k) == v for k, v in inputs.items()):
         print("Already current")
@@ -172,10 +172,10 @@ def build(out):
 
     version = package_version(old)
     state = dict(base=base, heads=heads, tooling=tooling, version=version)
-    Path(".morgan-lock.json").write_text(json.dumps(state, indent=2) + "\n")
-    git("add", ".morgan-lock.json")
-    git("commit", "-m", "Morgan " + version)
-    heads["morgan"] = git("rev-parse", "HEAD")
+    Path(".channel-lock.json").write_text(json.dumps(state, indent=2) + "\n")
+    git("add", ".channel-lock.json")
+    git("commit", "-m", "Voice Incubator " + version)
+    heads["combined"] = git("rev-parse", "HEAD")
     package(heads, version, out)
     plan = {}
     refs = []
@@ -188,7 +188,7 @@ def build(out):
             plan[name] = [before, sha]
     git("bundle", "create", str(out / "changes.bundle"), *refs)
     (out / "plan.json").write_text(json.dumps(plan, indent=2))
-    print("Candidate", version, heads["morgan"])
+    print("Candidate", version, heads["combined"])
 
 
 def publish(out):

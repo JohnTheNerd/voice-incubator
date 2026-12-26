@@ -1,4 +1,4 @@
-name: Morgan
+name: Publish Voice Incubator
 on:
   workflow_dispatch:
   schedule:
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: morgan
+  group: publish
   cancel-in-progress: false
 jobs:
   test:
@@ -30,17 +30,17 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch --no-tags https://github.com/OHF-Voice/voice-incubator.git refs/heads/main:refs/remotes/vendor/main
           python -m pip install 'tflite>=2.18,<3' 'numpy>=2,<3'
-          PYTHONPATH=. python -B .morgan/channel.py build "$RUNNER_TEMP/result"
+          PYTHONPATH=. python -B .channel/channel.py build "$RUNNER_TEMP/result"
           if test -f "$RUNNER_TEMP/result/plan.json"; then echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
       - name: Test combined branch
         if: steps.plan.outputs.changed == 'true'
         run: |
           python -m pip install -r requirements.txt pytest
-          python -m pytest tests/test_agent_prepare.py tests/test_wake_chime.py tests/test_timer_sound.py tests/test_call_audio.py tests/test_morgan.py tests/test_arbitration.py tests/test_protocol.py
+          python -m pytest tests/test_agent_prepare.py tests/test_wake_chime.py tests/test_timer_sound.py tests/test_call_audio.py tests/test_ha_app.py tests/test_arbitration.py tests/test_protocol.py
           mkdir "$RUNNER_TEMP/store"
           git archive candidate/ha | tar -x -C "$RUNNER_TEMP/store"
-          docker build -t morgan:test "$RUNNER_TEMP/store/morgan_incubator"
-          docker run --rm --network none --entrypoint python3 -w /usr/src/voice_incubator morgan:test -m morgan.check_startup
+          docker build -t voice-incubator:test "$RUNNER_TEMP/store/voice_incubator"
+          docker run --rm --network none --entrypoint python3 -w /usr/src/voice_incubator voice-incubator:test -m ha_app.check_startup
       - uses: actions/upload-artifact@v4
         if: steps.plan.outputs.changed == 'true'
         with:
@@ -67,4 +67,4 @@ jobs:
           path: ${{ runner.temp }}/result/
       - name: Update managed refs together
         if: needs.test.outputs.changed == 'true'
-        run: python3 .morgan/channel.py publish "$RUNNER_TEMP/result"
+        run: python3 .channel/channel.py publish "$RUNNER_TEMP/result"

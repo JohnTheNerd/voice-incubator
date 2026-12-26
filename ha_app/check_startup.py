@@ -36,7 +36,8 @@ async def check(app):
     if app.store.settings.get("keep_audio"):
         assert app.agent.agent_id == "conversation.example"
         voice = app.satellite("test").voice
-        assert voice.stt == "stt.example" and voice.tts == "tts.incubator_call_example"
+        assert voice.stt == "stt.example" and voice.tts == "tts.example"
+        assert voice.tts_over_call
     else:
         assert not {"stt", "tts", "agent"}.intersection(json.loads(settings.read_text()))
     assert "hey_morgan_take_3" in app.satellite_wake_words("test")
@@ -58,7 +59,7 @@ for previous in ({}, {"pe_host": "192.0.2.19", "prewarm": True}, {"pe_host": "au
         settings.write_text(
             json.dumps(dict(
                 json.loads(settings.read_text()), keep_audio=True, satellite_addresses=addresses,
-                agent="conversation.example", stt="stt.example", tts="tts.incubator_call_example",
+                agent="conversation.example", stt="stt.example", tts="tts.example", tts_over_call=True,
             ))
         )
     else:

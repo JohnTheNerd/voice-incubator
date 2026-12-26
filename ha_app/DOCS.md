@@ -27,15 +27,23 @@ On a verified wake, manual request or follow-up, the app supplies the winning sa
 
 ## HA speech over a call
 
-For a satellite, expand Output, set Speak on to This satellite, then choose the entry prefixed with `tts.incubator_call_`. For example, `tts.incubator_call_example` runs Home Assistant's `tts.example` and plays each sentence over the open Incubator call. Keep Voice on Default for the provider's configured voice. This entry exists only in Incubator. No extra HA entity is needed. Existing selections stay unchanged on update.
+In **Settings → Listening and speaking**, select your Home Assistant TTS entity,
+enable **Stream over satellite call**, then save. The setting defaults to off.
+Each satellite can override it under **Output** using **Default**, **On** or **Off**.
+Keep **Speak on** set to **This satellite**. An external player always uses normal
+Home Assistant playback. Built-in Piper is unaffected.
+
+If you previously selected an entry marked “over call”, select the real entity
+again and enable the setting. Check any person and agent overrides as well.
 
 Use a provider delivering mono 16-bit PCM WAV, such as the OpenAI TTS PCM profile with audio streaming enabled. Incubator asks HA for WAV and handles sentence splitting. The app requests a media path through Supervisor, reads audio via Core on host loopback port 8123, and resamples it for the satellite. If Core is unreachable there, the Supervisor fallback can buffer the full sentence. A failed synthesis before audio starts falls back to Piper. An explicitly selected separate media player uses normal HA playback.
 
-Choose `tts.example` for regular HA media playback. Per-person or per-agent voices can override the satellite. Sessions → Said → Raw shows the selected engine and time to first audio.
+Person and agent overrides can change the voice while playback follows the
+satellite's output setting. **Sessions → Said → Raw** shows the real engine ID,
+`tts_over_call` when used, and the time to first audio.
 
 ## Providers
 
-Select Hey Morgan (Take 3), your HA speech-to-text provider with Always run, the over-call TTS entry,
-Default voice and This satellite. Use the Local OpenAI conversation agent with
-prompt warmup enabled. Confirm the engine IDs exist in your own HA instance.
-Firmware and Local OpenAI update separately.
+Select Hey Morgan (Take 3), your HA speech-to-text provider with Always run,
+your HA TTS provider and the Default voice. Enable prompt warmup on the
+Local OpenAI conversation agent. Firmware and Local OpenAI update separately.

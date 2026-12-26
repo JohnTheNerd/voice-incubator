@@ -904,6 +904,7 @@ class VoiceIncubatorApp:
             instrument=self.instrument,
             pitch=self.pitch,
             synthesis=self.piper_settings,
+            timer_sound=self.store.data_dir / "timer-finished.flac",
         )
         speaker_model = root / "models/speaker/redimnet_b2_vox2.onnx"
         self.speakers: SpeakerId | None = None

@@ -1,0 +1,32 @@
+name: Voice Incubator (Morgan Channel)
+slug: morgan_incubator
+version: "@VERSION@"
+description: Voice Incubator with device-aware prompt preparation and Home Assistant speech over satellite calls.
+arch: [amd64, aarch64]
+homeassistant: "2025.10.0"
+init: false
+homeassistant_api: true
+host_network: true
+ingress: true
+ingress_port: 0
+panel_icon: mdi:account-voice
+panel_title: Morgan Incubator
+map:
+  - addon_config:rw
+backup_exclude:
+  - "*/uv-cache"
+  - "*/models/wake-training"
+discovery: [wyoming]
+options:
+  language: en
+  silence_seconds: 0.4
+  speaker_threshold: 0.45
+  wyoming_port: 0
+  debug_logging: false
+schema:
+  language: list(en|de|es|fr|it|nl|pl|ru|uk)
+  silence_seconds: float(0.3,5)
+  speaker_threshold: float(0,1)
+  wake_cutoff: float(0.05,1)?
+  wyoming_port: int(0,65535)
+  debug_logging: bool
